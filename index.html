@@ -153,6 +153,17 @@ td.l .tags{justify-content:flex-start}
 .ufcard li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .ufcard li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ufh{font-size:15px;margin:18px 0 8px}
+/* 手機：第一欄是固定欄，英文產業名又長又不換行，會把整個表格寬度佔滿、
+   數據全被蓋住滑不出來。窄螢幕時限制第一欄寬度並換行，其他欄縮小間距。 */
+@media (max-width:640px){
+  #uf-ind td:first-child,#uf-ind th:first-child,#uf-sec td:first-child,#uf-sec th:first-child{
+    width:122px;min-width:122px;max-width:122px;white-space:normal;overflow-wrap:break-word;font-size:12.5px;line-height:1.3}
+  #uf-ind td,#uf-ind th,#uf-sec td,#uf-sec th{padding:7px 8px}
+  #uf-ind table,#uf-sec table{min-width:0;width:max-content}
+  #uf-sec td .cd{display:block;margin:0;font-size:11px}
+  #uf-ind .tbl,#uf-sec .tbl{-webkit-overflow-scrolling:touch}
+  #uf-ind .tbl.scroll{overscroll-behavior:auto} /* 表格滑到底時，接著滑整個頁面 */
+}
 .rkkey{display:inline-flex;align-items:baseline;gap:4px;padding:1px 8px;border-radius:999px;
   background:var(--cb);color:var(--c);font-size:12px;font-weight:500;white-space:nowrap}
 .rkkey .n{font-family:var(--f-num);opacity:.7}
