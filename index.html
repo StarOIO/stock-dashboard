@@ -100,6 +100,7 @@ th[aria-sort="ascending"]::after{content:" ▲";font-size:9px} th[aria-sort="des
 tbody tr:last-child td{border-bottom:0}
 tbody tr:hover{background:var(--soft)}
 td .nm{font-weight:500} td .cd{color:var(--muted);font-size:12px;margin-right:6px}
+.uind{display:block;white-space:nowrap} td .uind .cd{display:block;margin:0;font-size:11px}
 .tbl.clickable tbody tr{cursor:pointer} .tbl tbody tr.sel{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
 #etf-up{max-height:340px;overflow:auto} #etf-hist{max-height:400px;overflow:auto}
 .hist{margin-bottom:12px} .hist h3{margin:0 0 8px;font-size:14px}
@@ -1458,6 +1459,8 @@ function renderUS() {
   const SRC = Object.fromEntries(U.sources.map((s, i) => [s.key, {...s, cls: "src" + (i + 1)}]));
   const GRADE_ORDER = {S: 0, A: 1, B: 2, "預備": 3, "入選": 4};
   const isPick = r => ["S", "A", "入選"].includes(r["等級"]);
+  // 產業中文名跟資金流向分頁共用同一份對照 (美股資金流向.py 的 INDUSTRY_ZH)，沒翻譯到就顯示英文
+  const iz = n => ((D.usFlow || {}).indZh || {})[n] || "";
   const num = (k, d = 2) => r => `<span class="num">${fmt(r[k], d)}</span>`;
   const pctc = (k, d = 1) => r => `<span class="num">${pct(r[k], d)}</span>`;
 
@@ -1471,7 +1474,9 @@ function renderUS() {
     also: null,   // 依當天資料動態產生，見下方
     idx: {k:"idx", h:"指數", l:true, first:1, v:r => (r["指數"] || []).join(","),
         r:r => (r["指數"] || []).map(x => `<span class="tag">${esc(x)}</span>`).join(" ")},
-    ind: {k:"ind", h:"產業", l:true, first:1, v:r => r["產業別"], r:r => esc(r["產業別"] || "")},
+    ind: {k:"ind", h:"產業", l:true, first:1, v:r => r["產業別"], r:r => {
+        const en = r["產業別"] || "", zh = iz(en);
+        return zh ? `<span class="uind">${esc(zh)}<span class="cd">${esc(en)}</span></span>` : esc(en); }},
     close: {k:"close", h:"收盤", v:r => r["收盤價"], r:num("收盤價")},
     chg: {k:"chg", h:"漲跌幅", v:r => r["漲跌幅(%)"], r:r => `<span class="num ${sgn(r["漲跌幅(%)"])}">${pct(r["漲跌幅(%)"])}</span>`},
     to: {k:"to", h:"成交額(百萬)", v:r => r["今日成交額(百萬)"], r:num("今日成交額(百萬)", 0)},
@@ -1534,7 +1539,7 @@ function renderUS() {
           <option value="NASDAQ">只看 NASDAQ</option><option value="半導體">只看半導體</option>
         </select>
         ${graded ? `<button class="chip" data-ug="pick">只看 S＋A</button><button class="chip" data-ug="all">含 B 與預備</button>` : ""}
-        <input class="search" data-f="q" type="search" placeholder="搜尋代碼、公司、產業" aria-label="搜尋"></div>
+        <input class="search" data-f="q" type="search" placeholder="搜尋代碼、公司、產業（中英文皆可）" aria-label="搜尋"></div>
       <div class="ushead"></div>
       <p class="hint">${esc(NOTES[s.key] || "")} 「也在」＝ 同一天這檔還被哪幾支程式選中。表頭可點擊排序。</p>
       <div class="ustbl"></div>`;
@@ -1552,7 +1557,7 @@ function renderUS() {
       const list = mine.filter(r =>
         (!graded || gradeF === "all" || isPick(r)) &&
         (idx === "all" || (r["指數"] || []).includes(idx)) &&
-        (!q || [r["股票代碼"], r["公司名稱"], r["產業別"]].join(" ").toLowerCase().includes(q)));
+        (!q || [r["股票代碼"], r["公司名稱"], r["產業別"], iz(r["產業別"])].join(" ").toLowerCase().includes(q)));
       const alsoCol = {k:"also", h:"也在", l:true, first:1, v:r => (others[r["股票代碼"]] || []).length,
         r:r => (others[r["股票代碼"]] || []).map(o =>
           `<span class="tag ${SRC[o["來源"]].cls}">${esc(SRC[o["來源"]].label)}${o["等級"] !== "入選" ? "·" + esc(o["等級"]) : ""}</span>`).join(" ")};
